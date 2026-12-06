@@ -146,15 +146,27 @@
   .slides .dots button.on::before{background:#F2C766}
   .slides button:focus-visible{outline:3px solid #F2C766;outline-offset:2px}
   @media(max-width:640px){.slides{aspect-ratio:4/3}}
-  .vids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-  .vid{background:#000;border-radius:var(--r);overflow:hidden;aspect-ratio:9/16}
+  .vids{--per:3;display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+  .vids::-webkit-scrollbar{display:none}
+  .vid{flex:0 0 calc((100% - 18px * (var(--per) - 1)) / var(--per));scroll-snap-align:start;background:#000;border-radius:var(--r);overflow:hidden;aspect-ratio:9/16}
+  .reels-ctl{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:14px}
+  .reels-ctl[hidden]{display:none}
+  .reels-nav{width:48px;height:48px;border:0;border-radius:50%;background:var(--green);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center}
+  .reels-nav:hover{background:var(--green-dk)}
+  .reels-nav:disabled{opacity:.35;cursor:default}
+  .reels-dots{display:flex;flex-wrap:wrap;justify-content:center}
+  .reels-dots button{width:28px;height:28px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+  .reels-dots button::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--line)}
+  .reels-dots button.on::before{background:var(--gold)}
+  .reels-ctl button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   .vid iframe{width:100%;height:100%;border:0;display:block}
   .vids:empty{display:none}
   .fbbox{background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;justify-content:center;overflow:hidden}
   .fbbox iframe{border:0;max-width:100%}
   .acts .more{margin-top:18px}
   .acts .grid > div:last-child{width:100%;max-width:526px;margin:0 auto;text-align:center}
-  @media(max-width:860px){.vids{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:860px){.vids{--per:2}}
+  @media(max-width:560px){.vids{--per:1}}
 
   /* contact */
   .contact .grid{display:grid;grid-template-columns:1fr 1.1fr;gap:22px}
@@ -297,7 +309,14 @@
     </div>
     <div class="grid">
       <div class="slides" id="slides" role="group" aria-label="สไลด์โชว์ภาพกิจกรรม" hidden></div>
-      <div class="vids" id="vids"></div>
+      <div class="reels" id="reels" role="group" aria-label="คลิปวิดีโอกิจกรรม" hidden>
+        <div class="vids" id="vids"></div>
+        <div class="reels-ctl" id="reels-ctl" hidden>
+          <button type="button" class="reels-nav" id="reels-prev" aria-label="คลิปชุดก่อนหน้า">‹</button>
+          <div class="reels-dots" id="reels-dots"></div>
+          <button type="button" class="reels-nav" id="reels-next" aria-label="คลิปชุดถัดไป">›</button>
+        </div>
+      </div>
       <div>
         <div class="fbbox" id="fbbox"></div>
         <a class="btn btn-green more" href="https://www.facebook.com/khehaclinic" target="_blank" rel="noopener">ดูทั้งหมดบน Facebook</a>
@@ -383,6 +402,9 @@ const ACTIVITY_PHOTOS = [
    ];
    ถ้าไม่ใส่ลิงก์ จะแสดงเฉพาะการ์ดเพจ */
 const FB_VIDEOS = [
+  "https://www.facebook.com/reel/3342411359292998",
+  "https://www.facebook.com/reel/3085540621790626",
+  "https://www.facebook.com/reel/1153512537444361",
   "https://www.facebook.com/reel/1151564167735038",
   "https://www.facebook.com/reel/2578388429345622",
   "https://www.facebook.com/reel/932945599788444",
@@ -394,14 +416,50 @@ const FB_VIDEOS = [
 const FB_PAGE = "https://www.facebook.com/khehaclinic";
 
 (function(){
-  var v=document.getElementById('vids');
-  var cols=window.innerWidth<=860?2:3;
-  var vw=Math.floor((v.parentNode.clientWidth-18*(cols-1))/cols);
-  FB_VIDEOS.forEach(function(u){
-    var d=document.createElement('div');d.className='vid';
-    d.innerHTML='<iframe src="https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(u)+'&show_text=false&width='+vw+'" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy" title="วิดีโอกิจกรรม"></iframe>';
-    v.appendChild(d);
-  });
+  var v=document.getElementById('vids'),reels=document.getElementById('reels');
+  var GAP=18,n=FB_VIDEOS.length;
+  function per(){return parseInt(getComputedStyle(v).getPropertyValue('--per'),10)||3;}
+  if(n){
+    reels.hidden=false;
+    var vw=Math.floor((reels.clientWidth-GAP*(per()-1))/per());
+    FB_VIDEOS.forEach(function(u,i){
+      var d=document.createElement('div');d.className='vid';
+      d.innerHTML='<iframe src="https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(u)+'&show_text=false&width='+vw+'" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy" title="วิดีโอกิจกรรม คลิปที่ '+(i+1)+'"></iframe>';
+      v.appendChild(d);
+    });
+    /* เลื่อนทีละชุด: ชุดละ --per คลิป (3 / 2 / 1 ตามความกว้างจอ) */
+    var ctl=document.getElementById('reels-ctl'),dotsEl=document.getElementById('reels-dots');
+    var prev=document.getElementById('reels-prev'),next=document.getElementById('reels-next');
+    var pages=1,cur=0;
+    function step(){return v.clientWidth+GAP;}
+    function page(){
+      var max=v.scrollWidth-v.clientWidth;
+      return v.scrollLeft>=max-10?pages-1:Math.min(pages-1,Math.round(v.scrollLeft/step()));
+    }
+    function mark(){
+      cur=page();
+      [].forEach.call(dotsEl.children,function(d,k){d.classList.toggle('on',k===cur);d.setAttribute('aria-current',k===cur?'true':'false');});
+      prev.disabled=cur===0;next.disabled=cur===pages-1;
+    }
+    function go(p){v.scrollTo({left:Math.max(0,Math.min(p,pages-1))*step()});}
+    function build(){
+      pages=Math.ceil(n/per());
+      ctl.hidden=pages<2;
+      dotsEl.innerHTML='';
+      for(var p=0;p<pages;p++){
+        var b=document.createElement('button');
+        b.type='button';b.setAttribute('aria-label','คลิปชุดที่ '+(p+1)+' จาก '+pages);
+        b.addEventListener('click',go.bind(null,p));
+        dotsEl.appendChild(b);
+      }
+      mark();
+    }
+    prev.addEventListener('click',function(){go(cur-1);});
+    next.addEventListener('click',function(){go(cur+1);});
+    v.addEventListener('scroll',mark,{passive:true});
+    var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){build();go(cur);},200);});
+    build();
+  }
   var box=document.getElementById('fbbox');
   function draw(){
     var w=Math.min(500,Math.max(180,Math.floor(box.parentNode.clientWidth-26)));
