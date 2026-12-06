@@ -53,6 +53,7 @@
   .btn.secondary:hover { background: var(--teal-soft); }
   .spinner { width: 18px; height: 18px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .info { border-radius: 10px; padding: 12px 14px; margin: 0 0 18px; background: var(--teal-soft); border-left: 4px solid var(--teal); line-height: 1.5; }
   .alert { border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; background: var(--error-soft); color: var(--error); }
   .success { text-align: center; }
   .success .icon { font-size: 2.5rem; color: var(--green); }
@@ -74,6 +75,7 @@
   </header>
 
   <section class="card" id="form-card">
+    <p class="info">ท่านสามารถตรวจสอบผลการตรวจสุขภาพได้ภายหลังจากวันเข้ารับบริการ 14 วัน</p>
     <div class="alert" id="alert" role="alert" hidden></div>
     <form id="form" novalidate>
       <div class="field">
