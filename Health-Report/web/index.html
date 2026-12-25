@@ -76,6 +76,7 @@
 
   <section class="card" id="form-card">
     <p class="info">ท่านสามารถตรวจสอบผลการตรวจสุขภาพได้ภายหลังจากวันเข้ารับบริการ 14 วัน</p>
+    <p class="alert" id="inapp-top" hidden>ท่านกำลังเปิดจากในแอป ซึ่งดาวน์โหลดไฟล์ไม่ได้ กรุณากดเมนู ⋯ มุมขวาบน แล้วเลือก “เปิดในเบราว์เซอร์” (Safari / Chrome) ก่อนกรอกข้อมูล</p>
     <div class="alert" id="alert" role="alert" hidden></div>
     <form id="form" novalidate>
       <div class="field">
@@ -100,6 +101,7 @@
     <p>หากไฟล์ไม่ดาวน์โหลดอัตโนมัติ กดปุ่มด้านล่าง</p>
     <a class="btn" id="download" download>ดาวน์โหลด PDF</a>
     <a class="btn secondary" id="open" target="_blank" rel="noopener">เปิดดู PDF</a>
+    <p class="info" id="inapp-note" style="margin:16px 0 0;text-align:left" hidden>ท่านกำลังเปิดจากในแอป ซึ่งดาวน์โหลดไฟล์ไม่ได้ กรุณากดเมนู ⋯ มุมขวาบน แล้วเลือก “เปิดในเบราว์เซอร์” (Safari / Chrome) แล้วค้นหาอีกครั้ง</p>
     <p class="note">หากเปิดจากแอป LINE หรือ Facebook แล้วดาวน์โหลดไม่ได้ ให้กดเมนู ⋯ แล้วเลือก “เปิดในเบราว์เซอร์” (Chrome / Safari)</p>
     <button type="button" class="linkbtn" id="again">ค้นหาผลตรวจอื่น</button>
   </section>
@@ -117,7 +119,16 @@
     ERROR: "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง",
   };
 
+  // เบราว์เซอร์ในแอป (LINE / Facebook / Instagram) ดาวน์โหลดไฟล์ไม่ได้และขึ้นกล่อง "open an external application"
+  var UA = navigator.userAgent || "";
+  var IN_APP = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(UA);
+  // LINE รองรับพารามิเตอร์ openExternalBrowser=1 → เปิดหน้านี้ใน Safari / Chrome ให้อัตโนมัติ
+  if (/\bLine\//i.test(UA) && !/[?&]openExternalBrowser=1/.test(location.search)) {
+    location.replace(location.href.replace(/#.*$/, "") + (location.search ? "&" : "?") + "openExternalBrowser=1");
+  }
+
   var $ = function (id) { return document.getElementById(id); };
+  if (IN_APP) $("inapp-top").hidden = false;
   var form = $("form"), cidEl = $("cid"), phoneEl = $("phone"), submit = $("submit"), alertEl = $("alert");
   var blobUrl = null;
 
@@ -184,7 +195,8 @@
     $("open").href = blobUrl;
     $("form-card").hidden = true;
     $("success").hidden = false;
-    dl.click();
+    $("inapp-note").hidden = !IN_APP;
+    if (!IN_APP) dl.click();  // ในแอปไม่กดให้อัตโนมัติ เพื่อไม่ให้ขึ้นกล่องเตือน
   }
 
   $("again").addEventListener("click", function () {
